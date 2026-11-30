@@ -8,7 +8,7 @@ interface QuestionPaletteProps {
   answers: Record<number, AnswerOption>;
   visitedQuestions: number[];
   markedQuestions: number[];
-  onJump: (questionId: number) => void;
+  onJump: (questionIndex: number) => void;
 }
 
 export function QuestionPalette({
@@ -26,10 +26,10 @@ export function QuestionPalette({
     <aside className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
       <div className="mb-4 flex items-center justify-between">
         <h2 className="font-bold text-slate-900">Question palette</h2>
-        <span className="text-xs text-slate-500">120 questions</span>
+        <span className="text-xs text-slate-500">{questions.length} questions</span>
       </div>
       <div className="grid grid-cols-6 gap-2 sm:grid-cols-10 lg:grid-cols-6">
-        {questions.map((question) => {
+        {questions.map((question, index) => {
           const isMarked = marked.has(question.id);
           const isAnswered = Boolean(answers[question.id]);
           const isVisited = visited.has(question.id);
@@ -43,8 +43,8 @@ export function QuestionPalette({
             <button
               key={question.id}
               type="button"
-              onClick={() => onJump(question.id)}
-              aria-label={`Go to question ${question.id}${isMarked ? ", marked for review" : isAnswered ? ", answered" : isVisited ? ", not answered" : ", not visited"}`}
+              onClick={() => onJump(index)}
+              aria-label={`Go to question ${index + 1}${isMarked ? ", marked for review" : isAnswered ? ", answered" : isVisited ? ", not answered" : ", not visited"}`}
               aria-current={currentQuestionId === question.id ? "page" : undefined}
               className={`flex aspect-square items-center justify-center rounded-lg border text-xs font-bold transition hover:-translate-y-0.5 ${
                 status
@@ -54,7 +54,7 @@ export function QuestionPalette({
                   : ""
               }`}
             >
-              {question.id}
+              {index + 1}
             </button>
           );
         })}

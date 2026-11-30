@@ -7,6 +7,7 @@ import { ReviewList } from "@/components/ReviewList";
 import { SubjectAnalysisTable } from "@/components/SubjectAnalysisTable";
 import { DEFAULT_TEST_ID, getMockTest } from "@/data/mockTests";
 import {
+  getAttemptQuestions,
   getScoreSummary,
   getSubjectPerformance,
   readAttemptHistory,
@@ -40,6 +41,13 @@ export default function ResultPage() {
   const selectedTest = selectedAttempt
     ? getMockTest(selectedAttempt.testId)
     : undefined;
+  const reviewQuestions = useMemo(
+    () =>
+      selectedAttempt
+        ? getAttemptQuestions(selectedAttempt.testId, selectedAttempt.questionOrder)
+        : [],
+    [selectedAttempt?.testId, selectedAttempt?.questionOrder],
+  );
   const summary = useMemo(
     () =>
       getScoreSummary(
@@ -184,8 +192,9 @@ export default function ResultPage() {
                 <div className="space-y-6">
                   <SubjectAnalysisTable rows={subjectPerformance} />
                   <ReviewList
-                    questions={selectedTest.questions}
+                    questions={reviewQuestions}
                     answers={selectedAttempt.answers}
+                    optionOrders={selectedAttempt.optionOrders}
                   />
                 </div>
               </>

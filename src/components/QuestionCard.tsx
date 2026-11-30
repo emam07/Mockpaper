@@ -4,12 +4,19 @@ import type { AnswerOption, Question } from "@/data/questions";
 
 interface QuestionCardProps {
   question: Question;
+  number: number;
   total: number;
   selectedAnswer?: AnswerOption;
   onSelect: (answer: AnswerOption) => void;
 }
 
-export function QuestionCard({ question, total, selectedAnswer, onSelect }: QuestionCardProps) {
+export function QuestionCard({
+  question,
+  number,
+  total,
+  selectedAnswer,
+  onSelect,
+}: QuestionCardProps) {
   const labels: AnswerOption[] = ["A", "B", "C", "D"];
 
   return (
@@ -17,7 +24,7 @@ export function QuestionCard({ question, total, selectedAnswer, onSelect }: Ques
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="text-sm font-semibold uppercase tracking-wide text-slate-500">
-            Question {question.id} of {total}
+            Question {number} of {total}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">

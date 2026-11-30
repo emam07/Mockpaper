@@ -1,13 +1,16 @@
 import { DEFAULT_TEST_ID, getMockTest, mockTests } from "@/data/mockTests";
-import type { AnswerOption, Subject } from "@/data/questions";
+import type { AnswerOption, Question, Subject } from "@/data/questions";
 
 export const ACTIVE_ATTEMPT_KEY = "up-super-tet-2026-active";
 export const ATTEMPT_HISTORY_KEY = "up-super-tet-2026-history";
 
 export type SelectedAnswers = Record<number, AnswerOption>;
+const ANSWER_OPTIONS: AnswerOption[] = ["A", "B", "C", "D"];
 
 export interface ActiveAttempt {
   testId: string;
+  questionOrder: number[];
+  optionOrders: Record<number, AnswerOption[]>;
   answers: SelectedAnswers;
   markedQuestions: number[];
   visitedQuestions: number[];
@@ -48,6 +51,39 @@ function isQuestionIdList(value: unknown, questionCount: number): value is numbe
   );
 }
 
+function isQuestionOrder(value: unknown, questionIds: number[]): value is number[] {
+  if (!Array.isArray(value) || value.length !== questionIds.length) return false;
+  const order = new Set(value);
+  return (
+    order.size === questionIds.length &&
+    value.every((id) => Number.isInteger(id) && questionIds.includes(id)) &&
+    questionIds.every((id) => order.has(id))
+  );
+}
+
+function isAnswerOption(value: unknown): value is AnswerOption {
+  return value === "A" || value === "B" || value === "C" || value === "D";
+}
+
+function isOptionOrders(
+  value: unknown,
+  questionIds: number[],
+): value is Record<number, AnswerOption[]> {
+  if (!isRecord(value) || Object.keys(value).length !== questionIds.length) return false;
+
+  return questionIds.every((id) => {
+    const order = value[id];
+    if (!Array.isArray(order) || order.length !== ANSWER_OPTIONS.length) return false;
+
+    const seen = new Set<AnswerOption>();
+    for (const option of order) {
+      if (!isAnswerOption(option) || seen.has(option)) return false;
+      seen.add(option);
+    }
+    return seen.size === ANSWER_OPTIONS.length;
+  });
+}
+
 function isSelectedAnswers(value: unknown, questionCount: number): value is SelectedAnswers {
   return (
     isRecord(value) &&
@@ -56,9 +92,15 @@ function isSelectedAnswers(value: unknown, questionCount: number): value is Sele
         Number.isInteger(Number(id)) &&
         Number(id) >= 1 &&
         Number(id) <= questionCount &&
-        (answer === "A" || answer === "B" || answer === "C" || answer === "D"),
+        isAnswerOption(answer),
     )
   );
+}
+
+function identityOptionOrders(questionIds: number[]): Record<number, AnswerOption[]> {
+  const optionOrders: Record<number, AnswerOption[]> = {};
+  for (const id of questionIds) optionOrders[id] = [...ANSWER_OPTIONS];
+  return optionOrders;
 }
 
 function normalizedActiveAttempt(value: unknown): ActiveAttempt | null {
@@ -67,7 +109,16 @@ function normalizedActiveAttempt(value: unknown): ActiveAttempt | null {
   const test = mockTests.find((candidate) => candidate.id === testId);
   if (!test) return null;
   const normalized: Record<string, unknown> = { ...value, testId };
+  const questionIds = test.questions.map((question) => question.id);
+  let questionOrder = normalized.questionOrder;
+  let optionOrders = normalized.optionOrders;
+  if (questionOrder === undefined && optionOrders === undefined) {
+    questionOrder = questionIds;
+    optionOrders = identityOptionOrders(questionIds);
+  }
   if (
+    !isQuestionOrder(questionOrder, questionIds) ||
+    !isOptionOrders(optionOrders, questionIds) ||
     !isSelectedAnswers(normalized.answers, test.questions.length) ||
     !isQuestionIdList(normalized.markedQuestions, test.questions.length) ||
     !isQuestionIdList(normalized.visitedQuestions, test.questions.length) ||
@@ -87,6 +138,8 @@ function normalizedActiveAttempt(value: unknown): ActiveAttempt | null {
   }
   return {
     testId,
+    questionOrder,
+    optionOrders,
     answers: normalized.answers,
     markedQuestions: normalized.markedQuestions,
     visitedQuestions: normalized.visitedQuestions,
@@ -163,13 +216,78 @@ export function writeActiveAttempt(attempt: ActiveAttempt): void {
   localStorage.setItem(ACTIVE_ATTEMPT_KEY, JSON.stringify(attempt));
 }
 
+export function getAttemptQuestions(testId: string, questionOrder: number[]): Question[] {
+  const test = getMockTest(testId);
+  const questionsById = new Map(test.questions.map((question) => [question.id, question]));
+  return questionOrder.map((id) => {
+    const question = questionsById.get(id);
+    if (!question) throw new Error(`Unknown question "${id}" in the saved attempt.`);
+    return question;
+  });
+}
+
+export function getSourceAnswer(
+  displayedAnswer: AnswerOption,
+  optionOrder: AnswerOption[],
+): AnswerOption {
+  const answer = optionOrder[ANSWER_OPTIONS.indexOf(displayedAnswer)];
+  if (!answer) throw new Error("The saved answer-option order is invalid.");
+  return answer;
+}
+
+export function getDisplayedAnswer(
+  sourceAnswer: AnswerOption,
+  optionOrder: AnswerOption[],
+): AnswerOption {
+  const index = optionOrder.indexOf(sourceAnswer);
+  const answer = ANSWER_OPTIONS[index];
+  if (!answer) throw new Error("The saved answer-option order is invalid.");
+  return answer;
+}
+
+export function getPresentedQuestion(
+  question: Question,
+  optionOrder: AnswerOption[],
+): Question {
+  return {
+    ...question,
+    options: {
+      A: question.options[optionOrder[0]],
+      B: question.options[optionOrder[1]],
+      C: question.options[optionOrder[2]],
+      D: question.options[optionOrder[3]],
+    },
+    correctAnswer: getDisplayedAnswer(question.correctAnswer, optionOrder),
+  };
+}
+
+function shuffle<T>(values: readonly T[]): T[] {
+  const shuffled = [...values];
+  for (let index = shuffled.length - 1; index > 0; index -= 1) {
+    const swapIndex = Math.floor(Math.random() * (index + 1));
+    [shuffled[index], shuffled[swapIndex]] = [shuffled[swapIndex], shuffled[index]];
+  }
+  return shuffled;
+}
+
 export function startNewAttempt(testId: string): ActiveAttempt {
   const test = getMockTest(testId);
+  const questionOrder = shuffle(test.questions.map((question) => question.id));
+  const firstQuestionId = questionOrder[0];
+  if (firstQuestionId === undefined) {
+    throw new Error(`Cannot start empty mock paper "${test.id}".`);
+  }
+  const optionOrders: Record<number, AnswerOption[]> = {};
+  for (const question of test.questions) {
+    optionOrders[question.id] = shuffle(ANSWER_OPTIONS);
+  }
   return {
     testId: test.id,
+    questionOrder,
+    optionOrders,
     answers: {},
     markedQuestions: [],
-    visitedQuestions: [1],
+    visitedQuestions: [firstQuestionId],
     currentQuestionIndex: 0,
     remainingSeconds: test.durationSeconds,
     startedAt: Date.now(),

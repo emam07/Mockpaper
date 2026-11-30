@@ -11,6 +11,10 @@ import { DEFAULT_TEST_ID, getMockTest } from "@/data/mockTests";
 import type { AnswerOption } from "@/data/questions";
 import {
   finishAttempt,
+  getAttemptQuestions,
+  getDisplayedAnswer,
+  getPresentedQuestion,
+  getSourceAnswer,
   getScoreSummary,
   readActiveAttempt,
   writeActiveAttempt,
@@ -33,7 +37,11 @@ export default function ExamPage() {
         return;
       }
       const test = getMockTest(saved.testId);
-      const currentQuestionId = test.questions[saved.currentQuestionIndex]?.id ?? 1;
+      const savedQuestions = getAttemptQuestions(saved.testId, saved.questionOrder);
+      const currentQuestionId = savedQuestions[saved.currentQuestionIndex]?.id;
+      if (currentQuestionId === undefined) {
+        throw new Error("The saved question order is invalid.");
+      }
       setAttempt({
         ...saved,
         currentQuestionIndex: Math.min(
@@ -89,10 +97,22 @@ export default function ExamPage() {
   }, [attempt?.remainingSeconds === 0, ready]);
 
   const test = attempt ? getMockTest(attempt.testId) : null;
-  const questions = test?.questions ?? [];
+  const questions = useMemo(
+    () => attempt ? getAttemptQuestions(attempt.testId, attempt.questionOrder) : [],
+    [attempt?.testId, attempt?.questionOrder],
+  );
   const currentQuestion = attempt && test
-    ? test.questions[attempt.currentQuestionIndex]
+    ? questions[attempt.currentQuestionIndex]
     : null;
+  const presentedQuestion = currentQuestion && attempt
+    ? getPresentedQuestion(currentQuestion, attempt.optionOrders[currentQuestion.id])
+    : null;
+  const displayedAnswer = currentQuestion && attempt?.answers[currentQuestion.id]
+    ? getDisplayedAnswer(
+        attempt.answers[currentQuestion.id],
+        attempt.optionOrders[currentQuestion.id],
+      )
+    : undefined;
   const score = useMemo(
     () => getScoreSummary(attempt?.testId ?? DEFAULT_TEST_ID, attempt?.answers ?? {}),
     [attempt?.answers, attempt?.testId],
@@ -101,13 +121,13 @@ export default function ExamPage() {
   function goToQuestion(index: number) {
     setAttempt((previous) => {
       if (!previous) return previous;
-      const testQuestions = getMockTest(previous.testId).questions;
-      const safeIndex = Math.min(Math.max(index, 0), testQuestions.length - 1);
+      const attemptQuestions = getAttemptQuestions(previous.testId, previous.questionOrder);
+      const safeIndex = Math.min(Math.max(index, 0), attemptQuestions.length - 1);
       return {
         ...previous,
         currentQuestionIndex: safeIndex,
         visitedQuestions: Array.from(
-          new Set([...previous.visitedQuestions, testQuestions[safeIndex].id]),
+          new Set([...previous.visitedQuestions, attemptQuestions[safeIndex].id]),
         ),
       };
     });
@@ -119,7 +139,13 @@ export default function ExamPage() {
       previous
         ? {
             ...previous,
-            answers: { ...previous.answers, [currentQuestion.id]: answer },
+            answers: {
+              ...previous.answers,
+              [currentQuestion.id]: getSourceAnswer(
+                answer,
+                previous.optionOrders[currentQuestion.id],
+              ),
+            },
           }
         : previous,
     );
@@ -181,7 +207,7 @@ export default function ExamPage() {
     );
   }
 
-  if (!attempt || !test || !currentQuestion) return <LoadingPage />;
+  if (!attempt || !test || !currentQuestion || !presentedQuestion) return <LoadingPage />;
 
   return (
     <main className="min-h-screen pb-10">
@@ -227,8 +253,13 @@ export default function ExamPage() {
               <button
                 key={subject.name}
                 type="button"
-                onClick={() => goToQuestion(subject.start - 1)}
-                title={`${subject.name} · Questions ${subject.start}–${subject.end}`}
+                onClick={() => {
+                  const firstQuestionIndex = questions.findIndex(
+                    (question) => question.subject === subject.name,
+                  );
+                  if (firstQuestionIndex >= 0) goToQuestion(firstQuestionIndex);
+                }}
+                title={`${subject.name} · ${subject.count} questions`}
                 className={`shrink-0 rounded-lg px-3 py-2 text-xs font-semibold transition ${
                   currentQuestion.subject === subject.name
                     ? "bg-blue-700 text-white"
@@ -260,9 +291,10 @@ export default function ExamPage() {
         <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_330px]">
           <div>
             <QuestionCard
-              question={currentQuestion}
+              question={presentedQuestion}
+              number={attempt.currentQuestionIndex + 1}
               total={questions.length}
-              selectedAnswer={attempt.answers[currentQuestion.id]}
+              selectedAnswer={displayedAnswer}
               onSelect={chooseAnswer}
             />
             <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
@@ -307,7 +339,7 @@ export default function ExamPage() {
             answers={attempt.answers}
             visitedQuestions={attempt.visitedQuestions}
             markedQuestions={attempt.markedQuestions}
-            onJump={(id) => goToQuestion(id - 1)}
+            onJump={goToQuestion}
           />
         </div>
       </div>

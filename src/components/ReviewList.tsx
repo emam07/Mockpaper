@@ -5,12 +5,14 @@ import {
   type AnswerOption,
   type Question,
 } from "@/data/questions";
+import { getDisplayedAnswer, getPresentedQuestion } from "@/lib/exam";
 
 type ReviewFilter = "all" | "wrong" | "right" | "unattempted";
 
 interface ReviewListProps {
   questions: Question[];
   answers: Record<number, AnswerOption>;
+  optionOrders: Record<number, AnswerOption[]>;
 }
 
 const filters: { id: ReviewFilter; label: string }[] = [
@@ -20,7 +22,7 @@ const filters: { id: ReviewFilter; label: string }[] = [
   { id: "unattempted", label: "Unattempted" },
 ];
 
-export function ReviewList({ questions, answers }: ReviewListProps) {
+export function ReviewList({ questions, answers, optionOrders }: ReviewListProps) {
   const [filter, setFilter] = useState<ReviewFilter>("all");
   const questionCounts = useMemo(() => {
     let right = 0;
@@ -38,13 +40,15 @@ export function ReviewList({ questions, answers }: ReviewListProps) {
     };
   }, [answers, questions]);
 
-  const filteredQuestions = questions.filter((question) => {
-    const answer = answers[question.id];
-    if (filter === "right") return answer === question.correctAnswer;
-    if (filter === "wrong") return Boolean(answer) && answer !== question.correctAnswer;
-    if (filter === "unattempted") return !answer;
-    return true;
-  });
+  const filteredQuestions = questions
+    .map((question, index) => ({ question, number: index + 1 }))
+    .filter(({ question }) => {
+      const answer = answers[question.id];
+      if (filter === "right") return answer === question.correctAnswer;
+      if (filter === "wrong") return Boolean(answer) && answer !== question.correctAnswer;
+      if (filter === "unattempted") return !answer;
+      return true;
+    });
 
   return (
     <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
@@ -86,9 +90,14 @@ export function ReviewList({ questions, answers }: ReviewListProps) {
       </div>
 
       <div className="space-y-4">
-        {filteredQuestions.map((question) => {
+        {filteredQuestions.map(({ question, number }) => {
           const selected = answers[question.id];
           const isRight = selected === question.correctAnswer;
+          const optionOrder = optionOrders[question.id];
+          const presentedQuestion = getPresentedQuestion(question, optionOrder);
+          const displayedSelected = selected
+            ? getDisplayedAnswer(selected, optionOrder)
+            : undefined;
           const marks = selected ? (isRight ? "+3" : "-1") : "0";
           return (
             <article
@@ -97,7 +106,7 @@ export function ReviewList({ questions, answers }: ReviewListProps) {
             >
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <p className="text-sm font-bold text-slate-900">
-                  Q{question.id}
+                  Q{number}
                   {question.subSection && (
                     <span className="ml-2 font-medium text-indigo-700">
                       · {question.subSection}
@@ -126,8 +135,8 @@ export function ReviewList({ questions, answers }: ReviewListProps) {
               )}
               <div className="grid gap-2 sm:grid-cols-2">
                 {(["A", "B", "C", "D"] as const).map((option) => {
-                  const isCorrect = option === question.correctAnswer;
-                  const isSelected = option === selected;
+                  const isCorrect = option === presentedQuestion.correctAnswer;
+                  const isSelected = option === displayedSelected;
                   let style = "border-slate-200 bg-white text-slate-700";
                   if (isCorrect) style = "border-emerald-300 bg-emerald-50 text-emerald-900";
                   else if (isSelected) style = "border-red-300 bg-red-50 text-red-900";
@@ -137,7 +146,7 @@ export function ReviewList({ questions, answers }: ReviewListProps) {
                       className={`rounded-lg border p-3 text-xs leading-5 ${style}`}
                     >
                       <span className="mr-1.5 font-bold">{option}.</span>
-                      {question.options[option]}
+                      {presentedQuestion.options[option]}
                       {isSelected && <span className="ml-1 font-bold">(Your answer)</span>}
                       {isCorrect && <span className="ml-1 font-bold">(Correct)</span>}
                     </div>

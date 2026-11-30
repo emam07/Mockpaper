@@ -206,6 +206,7 @@ export default function HomePage() {
             <h2 className="mt-2 text-xl font-bold text-slate-900">Practice instructions</h2>
             <ul className="mt-5 space-y-3 text-sm leading-6 text-slate-600">
               <Instruction>Choose an interactive exam above. It keeps its own question palette and timer.</Instruction>
+              <Instruction>Question and answer choices shuffle for each new attempt; resuming keeps the saved order.</Instruction>
               <Instruction>Correct answer: +3 marks. Incorrect answer: −1 mark. Unattempted: 0 marks.</Instruction>
               <Instruction>The timer submits automatically when it reaches zero; you may also submit early.</Instruction>
               <Instruction>Use the question palette to revisit items and mark questions for review.</Instruction>
