@@ -2,6 +2,9 @@ import { questions as paperOneQuestions } from "./questions";
 import { questions as paperTwoQuestions } from "./fullLengthMock2";
 import { questions as scienceQuestions } from "./scienceMock";
 import { thirdMockQuestions } from "./thirdMockQuestions";
+import { questions as hardestSet2Questions } from "./hardestSet2Questions";
+import { questions as lengthiestSet3Questions } from "./lengthiestSet3Questions";
+import { questions as extremeReasoningQuestions } from "./extremeReasoningQuestions";
 import type { Question } from "./questions";
 
 export interface SubjectSection {
@@ -16,6 +19,7 @@ export interface MockTest {
   title: string;
   description: string;
   source: string;
+  sourceUrl?: string;
   questions: Question[];
   subjects: SubjectSection[];
   durationSeconds: number;
@@ -87,6 +91,42 @@ export const mockTests: MockTest[] = [
       "A new 120-question practice paper with original questions following the same section distribution.",
     source: "New original practice set",
     questions: thirdMockQuestions,
+    durationSeconds: 120 * 60,
+    marksPerCorrect: 3,
+    negativeMarks: 1,
+  }),
+  createTest({
+    id: "hardest-mock-set-2",
+    title: "Full-Length Mock · Set 2 (Hardest)",
+    description:
+      "The 120 questions from the hardest-level PDF, with the original 120-minute time limit.",
+    source: "UPSuperTET2026HardestMockTestSet2.pdf",
+    sourceUrl: "/papers/UPSuperTET2026HardestMockTestSet2.pdf",
+    questions: hardestSet2Questions,
+    durationSeconds: 120 * 60,
+    marksPerCorrect: 3,
+    negativeMarks: 1,
+  }),
+  createTest({
+    id: "lengthiest-mock-set-3",
+    title: "Full-Length Mock · Set 3 (Lengthiest)",
+    description:
+      "The 120 questions from the lengthiest-edition PDF, with the original 120-minute time limit.",
+    source: "UPSuperTET2026LengthiestMockTestSet3.pdf",
+    sourceUrl: "/papers/UPSuperTET2026LengthiestMockTestSet3.pdf",
+    questions: lengthiestSet3Questions,
+    durationSeconds: 120 * 60,
+    marksPerCorrect: 3,
+    negativeMarks: 1,
+  }),
+  createTest({
+    id: "extreme-reasoning-mock",
+    title: "Extreme Reasoning Mock Test",
+    description:
+      "The 120 questions from the extreme-reasoning PDF, with the original 120-minute time limit.",
+    source: "UP_Super_TET_2026_Extreme_Reasoning_Mock_Test.pdf",
+    sourceUrl: "/papers/UP_Super_TET_2026_Extreme_Reasoning_Mock_Test.pdf",
+    questions: extremeReasoningQuestions,
     durationSeconds: 120 * 60,
     marksPerCorrect: 3,
     negativeMarks: 1,

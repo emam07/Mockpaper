@@ -75,9 +75,9 @@ export default function HomePage() {
                 Choose a mock paper and practise in exam conditions.
               </h1>
               <p className="mt-4 max-w-2xl text-sm leading-7 text-slate-300 sm:text-base">
-                Four papers are available: both provided full-length mocks, the
-                160-question Science mock, and a new original full-length paper.
-                Progress and results stay in this browser.
+                All {mockTests.length} papers are available as timed interactive
+                exams. Each new full-length paper keeps the PDF&apos;s original
+                120-minute limit.
               </p>
               <div className="mt-7 flex flex-wrap gap-3">
                 {activeAttempt && activeTest && (
@@ -103,7 +103,10 @@ export default function HomePage() {
             </div>
 
             <div className="grid grid-cols-2 gap-3">
-              <PatternCard value="4" label="Practice papers" />
+              <PatternCard
+                value={String(mockTests.length)}
+                label="Interactive practice papers"
+              />
               <PatternCard value="120 / 160" label="Questions per paper" />
               <PatternCard value="120–160 min" label="Suggested times" />
               <PatternCard value="+3 / −1" label="Practice scoring" />
@@ -115,7 +118,7 @@ export default function HomePage() {
           <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
             <div>
               <p className="text-xs font-bold uppercase tracking-wider text-blue-700">
-                Select an examination
+                Interactive exams
               </p>
               <h2 className="mt-1 text-2xl font-bold text-slate-900">Available mock papers</h2>
             </div>
@@ -175,7 +178,19 @@ export default function HomePage() {
                     )}
                   </div>
                   <p className="mt-2 truncate text-[11px] text-slate-400" title={test.source}>
-                    Source: {test.source}
+                    Source:{" "}
+                    {test.sourceUrl ? (
+                      <a
+                        href={test.sourceUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="underline hover:text-blue-700"
+                      >
+                        {test.source}
+                      </a>
+                    ) : (
+                      test.source
+                    )}
                   </p>
                 </article>
               );
@@ -190,7 +205,7 @@ export default function HomePage() {
             </p>
             <h2 className="mt-2 text-xl font-bold text-slate-900">Practice instructions</h2>
             <ul className="mt-5 space-y-3 text-sm leading-6 text-slate-600">
-              <Instruction>Choose a paper above. Each paper keeps its own question palette and timer.</Instruction>
+              <Instruction>Choose an interactive exam above. It keeps its own question palette and timer.</Instruction>
               <Instruction>Correct answer: +3 marks. Incorrect answer: −1 mark. Unattempted: 0 marks.</Instruction>
               <Instruction>The timer submits automatically when it reaches zero; you may also submit early.</Instruction>
               <Instruction>Use the question palette to revisit items and mark questions for review.</Instruction>
